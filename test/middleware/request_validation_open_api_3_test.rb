@@ -1574,7 +1574,8 @@ describe Committee::Middleware::RequestValidation do
       header "Content-Type", "application/json"
       post "/pets", JSON.generate("name" => "felix")
       assert_equal 200, last_response.status
-      assert_raises(Committee::InvalidRequest) { post "/pets", JSON.generate("bark" => true) }
+      e = assert_raises(Committee::InvalidRequest) { post "/pets", JSON.generate({}) }
+      assert_match(/name/, e.message)
     end
 
     it "validates a request body referenced from components.mediaTypes" do
