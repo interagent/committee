@@ -536,6 +536,29 @@ describe Committee::SchemaValidator::OpenAPI3::ParameterDeserializer do
 
       assert_equal({ 'score_gteq' => '50' }, result)
     end
+
+    it 'assigns keys to a query object that leaves style and explode to their defaults' do
+      param = pattern_param('filters', {}, ['^score_'], style: nil, explode: nil)
+      result = create_deserializer([param]).deserialize_query_params({ 'score_gteq' => '50' })
+
+      assert_equal({ 'filters' => { 'score_gteq' => '50' } }, result)
+    end
+
+    it 'does not move headers into a header object whose patterns match them' do
+      param = pattern_param('X-Meta', {}, ['^X-'], location: 'header', style: nil, explode: nil)
+      result = create_deserializer([param]).deserialize_headers({ 'X-Meta' => 'source,web', 'X-Request-Id' => 'abc', 'Accept' => 'json' })
+
+      assert_equal({ 'X-Meta' => { 'source' => 'web' }, 'X-Request-Id' => 'abc', 'Accept' => 'json' }, result)
+    end
+  end
+
+  describe 'header object parameters' do
+    it 'keeps headers named like the properties of a header object' do
+      param = create_param('X-Meta', 'header', nil, nil, 'object', { 'X-Request-Id' => 'string' })
+      result = create_deserializer([param]).deserialize_headers({ 'X-Meta' => 'X-Request-Id,1', 'X-Request-Id' => 'abc' })
+
+      assert_equal({ 'X-Meta' => { 'X-Request-Id' => '1' }, 'X-Request-Id' => 'abc' }, result)
+    end
   end
 
   describe 'path item parameters' do
@@ -625,11 +648,11 @@ describe Committee::SchemaValidator::OpenAPI3::ParameterDeserializer do
     end
   end
 
-  def pattern_param(name, properties, patterns)
+  def pattern_param(name, properties, patterns, location: 'query', style: 'form', explode: true)
     props = properties.transform_values { |v| Struct.new(:type).new(v) }
     pattern_properties = patterns.to_h { |pattern| [pattern, Struct.new(:type).new('string')] }
     schema = Struct.new(:type, :properties, :pattern_properties, :items).new('object', props, pattern_properties, nil)
-    Struct.new(:name, :in, :style, :explode, :schema, :required).new(name, 'query', 'form', true, schema, false)
+    Struct.new(:name, :in, :style, :explode, :schema, :required).new(name, location, style, explode, schema, false)
   end
 
   def nullable(param)

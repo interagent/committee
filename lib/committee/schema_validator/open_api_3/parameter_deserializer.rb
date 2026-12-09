@@ -157,9 +157,11 @@ module Committee
         # @param [OpenAPIParser::Schemas::Parameter] param_def
         # @return [Boolean]
         def exploded_form_object?(param_def)
-          Committee::Utils.schema_type(param_def.schema) == 'object' &&
-            (param_def.style.nil? || param_def.style == 'form') &&
-            (param_def.explode.nil? || param_def.explode)
+          return false unless Committee::Utils.schema_type(param_def.schema) == 'object'
+
+          style = param_def.style || default_style(param_def.in)
+          explode = param_def.explode.nil? ? default_explode(style) : param_def.explode
+          style == 'form' && explode
         end
 
         # @param [OpenAPIParser::Schemas::Schema] schema
