@@ -9,7 +9,11 @@ module Committee
           @schema = schema
           @prefix_regexp = ::Committee::SchemaValidator.build_prefix_regexp(validator_option.prefix)
           @validator_option = validator_option
+          @native_response_validator = NativeResponseValidator.new if validator_option.native_response_validation
         end
+
+        # @return [Committee::SchemaValidator::OpenAPI3::NativeResponseValidator, nil]
+        attr_reader :native_response_validator
 
         def includes_request?(request)
           return true unless @prefix_regexp

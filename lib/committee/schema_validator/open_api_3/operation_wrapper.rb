@@ -67,6 +67,16 @@ module Committee
           raise Committee::InvalidResponse.new(message, original_error: e)
         end
 
+        # @return [OpenAPIParser::Schemas::MediaType, nil] the definition of the response body, or nil
+        #   when there is none or when the response has headers to validate
+        def response_media_type(status_code, headers, content_type, check_header)
+          response = find_response_object_for_status(request_operation.operation_object&.responses, status_code)
+          return nil unless response
+          return nil if check_header && response.headers&.any? { |name, _| headers.key?(name) }
+
+          response.select_media_type(content_type.split(';').first)
+        end
+
         def validate_request_params(_path_params, query_params, body_params, headers, validator_option)
           if body_method?
             validate_post_request_params(query_params, body_params, headers, validator_option)

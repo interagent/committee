@@ -170,6 +170,7 @@ This piece of middleware validates the contents of the response received from up
 |parse_response_by_content_type| true | true | Parse response body to JSON only if Content-Type header is `application/json` or an `application/*+json` media type such as `application/problem+json`. When false, this always optimistically parses as JSON without checking for Content-Type header. |
 |strict| false | false | Puts the middleware into strict mode, meaning that response code and content type does not defined in the schema will be responded to with a 500 instead of application's status code. |
 |strict_reference_validation| always false | false | Raises an exception (`OpenAPIParser::MissingReferenceError`) on middleware load if the provided schema file contains unresolvable references (`$ref:"#/something/not/here"`). Not supported on Hyper-schema parser. Defaults to `false` on OpenAPI3 but will default to `true` in next major version. |
+|native_response_validation| not supported | false | Validates JSON response bodies with the [jsonschema_rs](https://rubygems.org/gems/jsonschema_rs) gem first, which is faster for large bodies. Add the gem to your Gemfile to use it. See [Native response validation](#native-response-validation). |
 
 No boolean option values:
 
@@ -433,6 +434,27 @@ This allows you to validate streaming response formats by providing custom parse
 **Note:** This feature uses `Rack::BodyProxy` internally, which buffers the entire response body in memory before validation. This can consume significant memory for large streaming responses. Consider this limitation when validating large data streams.
 
 Limitation: For standard Content-Types, it is possible to intervene in the actual response when validation fails (e.g., by setting the HTTP status code to 500). However, for Content-Types specified via the `streaming_content_parsers` option, validation is performed only after the entire response body has been read—that is, after it has already been returned to the client—making it impossible to modify the response. In such cases, only `handle_exception` is called, and an error is raised if necessary.
+
+### Native response validation
+
+With `native_response_validation: true`, `Committee::Middleware::ResponseValidation` first checks a JSON response body as text with [jsonschema_rs](https://rubygems.org/gems/jsonschema_rs), a validator written in Rust. A valid body needs no parsing into Ruby objects, so large bodies are validated many times faster. Every other body goes through the usual validation, so error messages stay the same.
+
+```ruby
+# Gemfile
+gem "jsonschema_rs", require: false
+
+# config.ru
+use Committee::Middleware::ResponseValidation, schema_path: 'docs/openapi.yaml', native_response_validation: true
+```
+
+The usual validation is used, without an error or a warning, in these cases:
+
+- The document is OpenAPI 3.1 or later.
+- The response schema contains `oneOf`, `not`, `pattern`, `multipleOf`, `discriminator`, a keyword that OpenAPI 3.0 does not define, or a `$ref` to anything but `#/components/schemas/<name>`.
+- The response has a header that the schema defines, unless `check_header` is `false`.
+- `coerce_response_values` is `true`, or a streaming content parser handles the response.
+
+Two bodies that the `json` gem may reject are accepted: one with a repeated key in an object, and one with more than 100 levels of nesting.
 
 ## Using OpenAPI 3
 

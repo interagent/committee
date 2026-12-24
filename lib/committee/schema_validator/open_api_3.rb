@@ -29,6 +29,8 @@ module Committee
 
         content_type_key = headers.keys.detect { |k| k.casecmp?('Content-Type') }
         content_type = headers.fetch(content_type_key, nil)
+        return if custom_body_parser.nil? && valid_native_response?(status, headers, content_type, full_body)
+
         parse_to_json = if validator_option.parse_response_by_content_type
                           Committee::SchemaValidator.json_media_type?(content_type)
                         else
@@ -62,6 +64,15 @@ module Committee
       private
 
       attr_reader :validator_option
+
+      def valid_native_response?(status, headers, content_type, body)
+        native_validator = @router.native_response_validator
+        return false if native_validator.nil? || validator_option.coerce_response_values
+        return false unless Committee::SchemaValidator.json_media_type?(content_type)
+
+        media_type = @operation_object.response_media_type(status, headers, content_type, validator_option.check_header)
+        media_type ? native_validator.valid?(media_type, body) : false
+      end
 
       def use_3_2_features?
         @operation_object.request_operation.operation_object.root.use_3_2_features?
@@ -163,3 +174,4 @@ require_relative "open_api_3/operation_wrapper"
 require_relative "open_api_3/parameter_deserializer"
 require_relative "open_api_3/request_validator"
 require_relative "open_api_3/response_validator"
+require_relative "open_api_3/native_response_validator"

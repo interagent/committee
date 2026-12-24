@@ -30,6 +30,8 @@ Gem::Specification.new do |s|
   s.add_development_dependency "rake", "~> 13.1"
   s.add_development_dependency "rspec-expectations", "~> 3.13"
   s.add_development_dependency "debug"
+  # Its prebuilt gems support these versions. The tests that need it are skipped on others.
+  s.add_development_dependency "jsonschema_rs" if RUBY_VERSION.to_f.between?(3.3, 4.0)
   s.add_development_dependency "rubocop"
   s.add_development_dependency "rubocop-performance"
   s.add_development_dependency "simplecov"

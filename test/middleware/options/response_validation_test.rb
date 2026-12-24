@@ -33,6 +33,11 @@ describe Committee::Middleware::Options::ResponseValidation do
       assert_equal true, options.ignore_error
     end
 
+    it "sets native_response_validation option with default false" do
+      options = Committee::Middleware::Options::ResponseValidation.new(schema: hyper_schema)
+      assert_equal false, options.native_response_validation
+    end
+
     it "sets validate_success_only option with default true" do
       options = Committee::Middleware::Options::ResponseValidation.new(schema: hyper_schema)
       assert_equal true, options.validate_success_only

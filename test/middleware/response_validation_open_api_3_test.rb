@@ -457,6 +457,40 @@ describe Committee::Middleware::ResponseValidation do
     end
   end
 
+  describe "native_response_validation option" do
+    before do
+      begin
+        require "jsonschema_rs"
+      rescue LoadError
+        skip "jsonschema_rs is not installed"
+      end
+    end
+
+    it "returns a valid response without parsing it" do
+      body = JSON.generate(CHARACTERS_RESPONSE)
+      @app = new_response_rack(body, {}, schema: open_api_3_schema, raise: true, native_response_validation: true)
+
+      JSON.stub(:parse, ->(*) { flunk "parsed the body" }) { get "/characters" }
+      assert_equal 200, last_response.status
+      assert_equal body, last_response.body
+    end
+
+    it "gives the usual error for an invalid response" do
+      errors = [false, true].map do |native|
+        @app = new_response_rack('{"array_1":[1]}', {}, schema: open_api_3_schema, raise: true, native_response_validation: native)
+        assert_raises(Committee::InvalidResponse) { get "/characters" }
+      end
+
+      assert_equal errors[0].message, errors[1].message
+    end
+
+    it "still validates response headers" do
+      options = { schema: open_api_3_schema, raise: true, native_response_validation: true }
+      @app = new_response_rack({}.to_json, { "integer" => "x" }, options)
+      assert_raises(Committee::InvalidResponse) { get "/header" }
+    end
+  end
+
   describe "strict_response_content_type option" do
     it "passes through with undeclared content type when strict_response_content_type: false (default)" do
       @app = new_response_rack(JSON.generate(CHARACTERS_RESPONSE), { "Content-Type" => "application/vnd.api+json" }, schema: open_api_3_schema)
