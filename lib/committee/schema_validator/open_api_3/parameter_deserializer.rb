@@ -26,6 +26,11 @@ module Committee
           deserialize_params_by_location(raw_params, 'query', query_values)
         end
 
+        # @return [Boolean] whether deserialize_query_params uses query_values
+        def array_query_params?
+          @parameters.any? { |param| param.in == 'query' && Committee::Utils.schema_type(param.schema) == 'array' }
+        end
+
         def normalize_query_params(raw_params)
           normalize_raw_params(raw_params, 'query', @parameters.select { |p| p.in == 'query' }, {})
         end

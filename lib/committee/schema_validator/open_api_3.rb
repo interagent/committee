@@ -124,7 +124,7 @@ module Committee
         end
 
         if deserializer
-          query_values = validator_option.allow_query_params ? Rack::Utils.parse_query(request.query_string, '&') : {}
+          query_values = validator_option.allow_query_params && deserializer.array_query_params? ? Rack::Utils.parse_query(request.query_string, '&') : {}
           # Do not restore query values that were overridden by the request body.
           query_values.reject! { |name, _| request.POST.key?(name) } if validator_option.allow_non_get_query_params
           query_values.reject! { |name, _| request_param.key?(name) } if request.get? && validator_option.allow_get_body && request_param.is_a?(Hash)
