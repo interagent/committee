@@ -2,27 +2,28 @@
 
 module Committee
   module Utils
-      # Creates a Hash with indifferent access.
-      #
-      # (Copied from Sinatra)
+    INDIFFERENT_ACCESS = proc { |hash, key| hash[key.to_s] if Symbol === key }
+    private_constant :INDIFFERENT_ACCESS
+
+    # Creates a Hash with indifferent access.
+    #
+    # (Copied from Sinatra)
     def self.indifferent_hash
-      Hash.new { |hash, key| hash[key.to_s] if Symbol === key }
+      Hash.new(&INDIFFERENT_ACCESS)
     end
 
+    # Copies nested hashes and arrays, enabling string or symbol key access to the hashes.
     def self.deep_copy(from)
-      if from.is_a?(Hash)
-        h = Committee::Utils.indifferent_hash
-          from.each_pair do |k, v|
-            h[k] = deep_copy(v)
-          end
-          return h
+      case from
+      when Hash
+        copy = from.transform_values { |value| deep_copy(value) }
+        copy.default_proc = INDIFFERENT_ACCESS
+        copy
+      when Array
+        from.map { |value| deep_copy(value) }
+      else
+        from
       end
-
-        if from.is_a?(Array)
-          return from.map { |v| deep_copy(v) }
-        end
-
-        return from
     end
 
     # OpenAPI 3.1 allows `type: [x, "null"]`; returns the first non-null type.

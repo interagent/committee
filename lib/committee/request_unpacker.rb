@@ -22,19 +22,8 @@ module Committee
       end
 
       # Enable string or symbol key access to the nested params hash.
-      #
-      # (Copied from Sinatra)
       def indifferent_params(object)
-        case object
-        when Hash
-          new_hash = Committee::Utils.indifferent_hash
-          object.each { |key, value| new_hash[key] = indifferent_params(value) }
-          new_hash
-        when Array
-          object.map { |item| indifferent_params(item) }
-        else
-          object
-        end
+        Committee::Utils.deep_copy(object)
       end
     end
 
@@ -107,7 +96,7 @@ module Committee
     def unpack_headers(request)
       env = request.env
       base = env.keys.grep(/HTTP_/).inject({}) do |headers, key|
-        headerized_key = key.gsub(/^HTTP_/, '').gsub(/_/, '-')
+        headerized_key = key.delete_prefix('HTTP_').tr('_', '-')
         headers[headerized_key] = env[key]
         headers
       end
