@@ -78,6 +78,21 @@ describe Committee::Drivers::OpenAPI3::Driver do
           assert_equal "/{ambiguous}/no_template", obj.original_path
           assert_equal({ "ambiguous" => "ambiguous" }, obj.path_params)
         end
+
+        it "prefers the first path of the document when paths match equally well" do
+          get = { "get" => { "responses" => { "200" => { "description" => "ok" } } } }
+          [["/{a}/x", "/y/{b}"], ["/y/{b}", "/{a}/x"]].each do |paths|
+            schema = Committee::Drivers.load_from_data({ "openapi" => "3.0.3", "info" => { "title" => "t", "version" => "1" }, "paths" => paths.to_h { |path| [path, get] } }, parser_options: { strict_reference_validation: true })
+
+            assert_equal paths.first, schema.operation_object("/y/x", "get").original_path
+          end
+        end
+
+        it "finds nothing in a document without paths" do
+          schema = Committee::Drivers.load_from_data({ "openapi" => "3.1.0", "info" => { "title" => "t", "version" => "1" }, "webhooks" => {} }, parser_options: { strict_reference_validation: true })
+
+          assert_nil schema.operation_object("/", "get")
+        end
       end
     end
   end
