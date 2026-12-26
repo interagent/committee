@@ -8,4 +8,5 @@ module Committee
 end
 
 require_relative 'open_api_3/driver'
+require_relative 'open_api_3/path_index'
 require_relative 'open_api_3/schema'

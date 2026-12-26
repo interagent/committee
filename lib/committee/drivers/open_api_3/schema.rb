@@ -14,6 +14,7 @@ module Committee
         def initialize(driver, open_api)
           @open_api = open_api
           @driver = driver
+          @path_index = PathIndex.new(open_api.paths&.path || {})
         end
 
         def supports_stub?
@@ -35,8 +36,11 @@ module Committee
           # earlier documents only have lowercase method fields
           method = method.to_s
           method = method.downcase unless open_api.use_3_2_features?
-          request_operation = open_api.request_operation(method, path)
-          return nil unless request_operation
+          result = @path_index.find(method, path)
+          return nil unless result
+
+          request_operation = open_api.request_operation(method, result.original_path)
+          request_operation.path_params.merge!(result.path_params)
 
           Committee::SchemaValidator::OpenAPI3::OperationWrapper.new(request_operation, schema_locations)
         end
