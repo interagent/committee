@@ -72,15 +72,12 @@ module Committee
             # TODO: check coverage on request params/body as well?
 
             report[path_name][method]['responses'] ||= {}
-            object.responses.response.each do |response_status, _|
-              is_covered = @covered.dig(path_name, method, 'responses', response_status) || false
-              report[path_name][method]['responses'][response_status] = is_covered
+            covered_definitions = (@covered.dig(path_name, method, 'responses') || {}).keys.map { |status| response_definition(object.responses, status) }
+            object.responses.response.each_key do |response_status|
+              report[path_name][method]['responses'][response_status] = covered_definitions.include?(response_status)
             end
             if object.responses.default
-              is_default_covered = (@covered.dig(path_name, method, 'responses') || {}).any? do |status, is_covered|
-                is_covered && !object.responses.response.key?(status)
-              end
-              report[path_name][method]['responses']['default'] = is_default_covered
+              report[path_name][method]['responses']['default'] = covered_definitions.include?('default')
             end
           end
         end
@@ -93,6 +90,11 @@ module Committee
       end
 
       private
+
+      # The response definition a status is validated against: the status itself, its range (`2XX`) or `default`
+      def response_definition(responses, status)
+        [status, "#{status[0]}XX"].find { |key| responses.response.key?(key) } || 'default'
+      end
 
       # an exact additionalOperations key keeps its case; anything else is a lowercase standard method
       def coverage_method(path, method)

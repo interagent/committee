@@ -46,6 +46,34 @@ describe Committee::Test::SchemaCoverage do
     end
   end
 
+  describe 'status code ranges' do
+    before do
+      responses = %w[200 2XX 4XX default].to_h { |status| [status, { 'description' => status }] }
+      document = { 'openapi' => '3.0.3', 'info' => { 'title' => 'ranges', 'version' => '1' }, 'paths' => { '/pets' => { 'get' => { 'responses' => responses } } } }
+      @schema_coverage = Committee::Test::SchemaCoverage.new(Committee::Drivers.load_from_data(document, parser_options: { strict_reference_validation: true }))
+    end
+
+    def covered_statuses
+      @schema_coverage.report['/pets']['get']['responses'].select { |_, is_covered| is_covered }.keys
+    end
+
+    it 'covers a range with a status that has no definition of its own' do
+      @schema_coverage.update_response_coverage!('/pets', 'get', 200)
+      assert_equal(['200'], covered_statuses)
+
+      @schema_coverage.update_response_coverage!('/pets', 'get', 201)
+      assert_equal(['200', '2XX'], covered_statuses)
+    end
+
+    it 'covers default only with a status outside of the ranges' do
+      @schema_coverage.update_response_coverage!('/pets', 'get', 404)
+      assert_equal(['4XX'], covered_statuses)
+
+      @schema_coverage.update_response_coverage!('/pets', 'get', 500)
+      assert_equal(['4XX', 'default'], covered_statuses)
+    end
+  end
+
   describe 'OpenAPI 3.2' do
     it 'reports query and additionalOperations operations' do
       schema_coverage = Committee::Test::SchemaCoverage.new(open_api_3_2_schema)
