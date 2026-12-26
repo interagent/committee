@@ -7,6 +7,7 @@ module Committee
       #
       # OpenAPIParser::PathItemFinder splits and matches all the paths it is given on each request.
       # The index only gives it the paths whose literal segments equal the request's.
+      # The index is built once, so paths added to the document afterwards are not found.
       class PathIndex
         Paths = Struct.new(:path)
         private_constant :Paths

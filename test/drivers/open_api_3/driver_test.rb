@@ -79,6 +79,15 @@ describe Committee::Drivers::OpenAPI3::Driver do
           assert_equal({ "ambiguous" => "ambiguous" }, obj.path_params)
         end
 
+        it "gets a path with a partly templated segment" do
+          get = { "get" => { "responses" => { "200" => { "description" => "ok" } } } }
+          schema = Committee::Drivers.load_from_data({ "openapi" => "3.0.3", "info" => { "title" => "t", "version" => "1" }, "paths" => { "/files/{name}.json" => get } }, parser_options: { strict_reference_validation: true })
+
+          obj = schema.operation_object("/files/report.json", "get")
+          assert_equal "/files/{name}.json", obj.original_path
+          assert_equal({ "name" => "report" }, obj.path_params)
+        end
+
         it "prefers the first path of the document when paths match equally well" do
           get = { "get" => { "responses" => { "200" => { "description" => "ok" } } } }
           [["/{a}/x", "/y/{b}"], ["/y/{b}", "/{a}/x"]].each do |paths|
