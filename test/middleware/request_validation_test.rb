@@ -603,6 +603,20 @@ describe Committee::Middleware::RequestValidation do
     end
   end
 
+  it "OpenAPI2 decodes path params" do
+    parameter = { "name" => "email", "in" => "path", "required" => true, "type" => "string", "format" => "email" }
+    schema = Committee::Drivers.load_from_data({ "swagger" => "2.0", "consumes" => ["application/json"], "produces" => ["application/json"], "definitions" => {}, "paths" => { "/users/{email}" => { "get" => { "parameters" => [parameter], "responses" => { "200" => { "description" => "ok" } } } } } })
+    check_parameter = lambda { |env|
+      assert_equal "a@example.com", env["committee.params"]["email"]
+      [200, {}, []]
+    }
+    @app = new_rack_app_with_lambda(check_parameter, schema: schema)
+
+    get "/users/a%40example.com"
+
+    assert_equal 200, last_response.status, last_response.body
+  end
+
   private
 
   def parameter_env(path, source, parameters)

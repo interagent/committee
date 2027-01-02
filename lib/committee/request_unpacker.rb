@@ -36,6 +36,21 @@ module Committee
           object
         end
       end
+
+      # Decode percent-encoded path parameters, values that are not valid UTF-8 stay encoded
+      def unescape_path_params(object)
+        case object
+        when Hash
+          object.transform_values { |value| unescape_path_params(value) }
+        when Array
+          object.map { |item| unescape_path_params(item) }
+        when String
+          value = Rack::Utils.unescape_path(object).force_encoding(Encoding::UTF_8)
+          value.valid_encoding? ? value : object
+        else
+          object
+        end
+      end
     end
 
     def initialize(options = {})

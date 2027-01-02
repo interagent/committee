@@ -6,7 +6,8 @@ module Committee
       attr_reader :link, :param_matches, :validator_option
 
       def initialize(router, request, validator_option)
-        @link, @param_matches = router.find_request_link(request)
+        @link, param_matches = router.find_request_link(request)
+        @param_matches = Committee::RequestUnpacker.unescape_path_params(param_matches)
         @validator_option = validator_option
       end
 

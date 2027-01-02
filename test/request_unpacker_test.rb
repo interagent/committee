@@ -202,4 +202,14 @@ describe Committee::RequestUnpacker do
     unpacker = Committee::RequestUnpacker.new({ allow_query_params: true, use_get_body: false })
     assert_equal({ 'data' => 'value', 'x' => 'aaa' }, unpacker.unpack_query_params(request))
   end
+
+  it "decodes path params as UTF-8 and keeps a plus sign" do
+    params = { "name" => "Z%C3%BCrich+1".b, "tags" => ["a%2Fb", nil], "filter" => { "role" => "%40" } }
+
+    assert_equal({ "name" => "Zürich+1", "tags" => ["a/b", nil], "filter" => { "role" => "@" } }, Committee::RequestUnpacker.unescape_path_params(params))
+  end
+
+  it "does not decode path params that are not valid UTF-8" do
+    assert_equal "%FF%41", Committee::RequestUnpacker.unescape_path_params("%FF%41")
+  end
 end

@@ -68,7 +68,9 @@ module Committee
       end
 
       def coerce_path_params(deserializer)
-        path_params = deserializer&.deserialize_path_params(@operation_object.path_params)
+        path_params = @operation_object.path_params
+        path_params = deserializer.deserialize_path_params(path_params) if deserializer
+        path_params = Committee::RequestUnpacker.unescape_path_params(path_params)
         Committee::RequestUnpacker.indifferent_params(@operation_object.coerce_path_parameter(@validator_option, path_params))
       end
 

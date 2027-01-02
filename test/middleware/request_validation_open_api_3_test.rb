@@ -666,6 +666,22 @@ describe Committee::Middleware::RequestValidation do
     assert_match(/integer/i, last_response.body)
   end
 
+  [true, false].each do |deserialize_parameters|
+    it "decodes path params with deserialize_parameters=#{deserialize_parameters}" do
+      parameter = { 'name' => 'at', 'in' => 'path', 'required' => true, 'schema' => { 'type' => 'string', 'format' => 'date-time' } }
+      check_parameter = lambda { |env|
+        assert_equal DateTime.new(2026, 1, 2, 3, 4, 5), env['committee.path_hash']['at']
+        assert_equal DateTime.new(2026, 1, 2, 3, 4, 5), env['committee.params']['at']
+        [200, {}, []]
+      }
+      @app = new_rack_app_with_lambda(check_parameter, schema: path_param_schema(parameter), deserialize_parameters: deserialize_parameters)
+
+      get "/paths/2026-01-02T03%3A04%3A05Z"
+
+      assert_equal 200, last_response.status, last_response.body
+    end
+  end
+
   describe 'serialized path parameters' do
     [
       ['simple', false, '1,2'],
@@ -741,6 +757,19 @@ describe Committee::Middleware::RequestValidation do
           assert_equal 200, last_response.status, last_response.body
         end
       end
+    end
+
+    it 'decodes the items after splitting them' do
+      parameter = { 'name' => 'tags', 'in' => 'path', 'required' => true, 'schema' => { 'type' => 'array', 'items' => { 'type' => 'string' } }, }
+      check_parameter = lambda { |env|
+        assert_equal ['a,b', 'c'], env['committee.path_hash']['tags']
+        [200, {}, []]
+      }
+      @app = new_rack_app_with_lambda(check_parameter, schema: path_param_schema(parameter))
+
+      get '/paths/a%2Cb,c'
+
+      assert_equal 200, last_response.status, last_response.body
     end
 
     it 'rejects an invalid item after deserialization' do
